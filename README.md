@@ -54,8 +54,39 @@ sudo sh cleanup-agent-access.sh srv003
 
 After you confirm the exact username, the script removes the account, **its
 entire home directory (including `authorized_keys`)** and its sudo rule. It
-refuses to delete accounts it does not manage or accounts with running processes. The previously created manual
+refuses to delete accounts it does not manage or accounts with running processes.
+The previously created manual
 account `opencode-disk` is not managed by these scripts.
+
+### Self-cleanup by a root-enabled agent
+
+With your approval, an agent with root access can revoke its **own** account:
+
+```sh
+sudo -n sh cleanup-agent-access.sh srv003 --self --confirm agent-srv003
+```
+
+This requires a running systemd host and must be invoked through `sudo` from
+that same agent account. The exact username is mandatory confirmation. Without
+root privileges, use the administrator-assisted procedure above.
+
+A short-lived, independent root service starts after five seconds. It rechecks
+the account identity, blocks new logins, revokes the SSH key and sudo rule,
+terminates that user's login sessions, and removes the account and its entire
+home. It never force-deletes a user: if processes remain, it reports failure and
+leaves the now-revoked account for an administrator to inspect.
+
+**The agent's SSH connection will close.** Scheduling the job is not proof that
+cleanup succeeded. An administrator can check the final result with:
+
+```sh
+sudo cat /var/lib/homelab-agent-access/agent-srv003-cleanup.status
+```
+
+The result is root-only and contains no credentials. Temporary worker files
+are removed after execution; systemd units are transient. This mode does not
+remove unrelated users, project files or application data outside the agent's
+home.
 
 Private keys stay exclusively with the agent, **never in this repository**.
 Remove the corresponding private key from the agent's environment after
@@ -69,4 +100,5 @@ sh tests/test.sh
 ```
 
 Tests cover username generation, syntax and safe aborts using simulated system
-commands. They do not create or delete real users.
+commands, plus the self-cleanup lifecycle in an isolated filesystem fixture.
+They do not create or delete real users or start actual systemd jobs.

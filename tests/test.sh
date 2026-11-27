@@ -81,3 +81,4 @@ grep -q 'Bestätigung stimmt nicht' "$temp/out"
 if grep -q UNEXPECTED_MUTATION_OR_COMMAND "$temp/out"; then exit 1; fi
 echo 'OK: Syntax, Namen, Schlüsseltext/Datei, ungültige Schlüssel, Kontoschutz und Löschbestätigung.'
 sh "$ROOT/tests/self-cleanup-test.sh"
+sh "$ROOT/tests/skill-test.sh"

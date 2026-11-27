@@ -55,8 +55,7 @@ sudo sh cleanup-agent-access.sh srv003
 After you confirm the exact username, the script removes the account, **its
 entire home directory (including `authorized_keys`)** and its sudo rule. It
 refuses to delete accounts it does not manage or accounts with running processes.
-The previously created manual
-account `opencode-disk` is not managed by these scripts.
+Manually created accounts are not managed by these scripts.
 
 ### Self-cleanup by a root-enabled agent
 
@@ -90,8 +89,50 @@ home.
 
 Private keys stay exclusively with the agent, **never in this repository**.
 Remove the corresponding private key from the agent's environment after
-revoking access. The companion OpenCode skill is installed separately in the
-agent's global configuration.
+revoking access.
+
+## OpenCode skill
+
+The complete, shared workflow is included at
+[`.opencode/skills/homelab-agent-access/SKILL.md`](.opencode/skills/homelab-agent-access/SKILL.md).
+OpenCode discovers it when working inside this checkout; it does not need a
+global installation for that project. A plain `SKILL.md` in the repository root
+would not be automatically discovered.
+
+### Use it from any project
+
+Run these commands **in the agent's environment**, from this checkout, not on
+the SSH target unless OpenCode itself runs there:
+
+```sh
+mkdir -p "$HOME/.config/opencode/skills/homelab-agent-access"
+cp -i docs/opencode-global-skill.md \
+  "$HOME/.config/opencode/skills/homelab-agent-access/SKILL.md"
+```
+
+This installs a small loader, not a duplicate of the workflow. If a skill already
+exists, review it before accepting the overwrite prompt. Edit the loader's local
+checkout path (`/projects/homelab-agent-access` by default) for your environment.
+Keep the clone outside the temporary agent account's home if that home will be
+deleted during cleanup. No OpenCode restart is required; use `/reload` if needed.
+
+The loader tells the agent to read the local workflow first. If no local checkout
+is available, it asks the agent to fetch the Markdown through the
+[GitHub Raw URL](https://raw.githubusercontent.com/florianibach/homelab-agent-access/master/.opencode/skills/homelab-agent-access/SKILL.md).
+OpenCode does **not** automatically import the URL: the agent follows the loader's
+instructions using its file/HTTP tools. A failed fetch is reported, not silently
+ignored. Private repositories require authorized access or a local checkout;
+never put tokens in the URL or skill. The fallback becomes available once the
+skill is published to that branch. For a fork or a reviewed immutable version,
+adjust the URL to your fork or a specific commit.
+
+Within this repository, the project skill takes precedence over the global
+loader with the same ID. Elsewhere, the global loader makes the workflow
+available. You can explicitly request it with `@homelab-agent-access`.
+
+Cloning the repository **only onto a remote SSH server** does not install the
+skill for an agent running on another machine. Reviewing/loading instructions
+also does not authorize downloading or executing remote shell scripts.
 
 ## Tests
 
@@ -100,5 +141,6 @@ sh tests/test.sh
 ```
 
 Tests cover username generation, syntax and safe aborts using simulated system
-commands, plus the self-cleanup lifecycle in an isolated filesystem fixture.
+commands, plus the self-cleanup lifecycle in an isolated filesystem fixture and
+the shared skill's metadata, paths and loader references.
 They do not create or delete real users or start actual systemd jobs.
